@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Лабораторная работа №4 - Финал</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .canvas-wrapper {
+            background-image: radial-gradient(circle, #999 1px, transparent 1px);
+            background-size: 20px 20px;
+            border: 3px solid #34495e;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+
+        #circuitCanvas {
+            display: block;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .control-card {
+            background: #ecf0f1;
+            padding: 25px;
+            border-radius: 10px;
+        }
+
+        .control-card h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+
+        .slider-control {
+            margin-bottom: 20px;
+        }
+
+        .slider-value {
+            display: inline-block;
+            min-width: 80px;
+            padding: 8px 15px;
+            background: #3498db;
+            color: white;
+            border-radius: 6px;
+            font-weight: bold;
+            margin-left: 10px;
+            font-family: 'Courier New', monospace;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 10px;
+            border-radius: 5px;
+            background: #bdc3c7;
+            outline: none;
+            -webkit-appearance: none;
+            margin-top: 10px;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #3498db;
+            cursor: pointer;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+        }
+
+        .switch-button {
+            width: 100%;
+            padding: 18px;
+            font-size: 20px;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .switch-button.off {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .switch-button.on {
+            background: #27ae60;
+            color: white;
+        }
+
+        .meter-display {
+            background: #34495e;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+
+        .meter-label {
+            color: #ecf0f1;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .meter-value {
+            font-size: 36px;
+            font-weight: bold;
+            color: #3498db;
+            font-family: 'Courier New', monospace;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚡ Лабораторная работа №4</h1>
+
+        <div class="canvas-wrapper">
+            <canvas id="circuitCanvas" width="800" height="650"></canvas>
+        </div>
+
+        <div class="controls-grid">
+            <div class="control-card">
+                <h2>🎛️ Управление</h2>
+
+                <div class="slider-control">
+                    <label>
+                        Сопротивление R1:
+                        <span class="slider-value" id="resistanceDisplay">10.0 Ω</span>
+                    </label>
+                    <input type="range" id="resistanceSlider" 
+                           min="0.1" max="20" value="10" step="0.1">
+                </div>
+
+                <button id="switchButton" class="switch-button off">
+                    🔌 Замкнуть ключ S1
+                </button>
+            </div>
+
+            <div class="control-card">
+                <h2>📊 Показания приборов</h2>
+
+                <div class="meter-display">
+                    <div class="meter-label">Амперметр</div>
+                    <div class="meter-value" id="ammeterValue">0.00 A</div>
+                </div>
+
+                <div class="meter-display">
+                    <div class="meter-label">Вольтметр</div>
+                    <div class="meter-value" id="voltmeterValue">0.0 V</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class Circuit {
+            constructor() {
+                this.emf = 12;
+                this.internalR = 0.5;
+                this.externalR = 10;
+                this.isClosed = false;
+                this.calculate();
+            }
+
+            calculate() {
+                if (!this.isClosed) {
+                    this.current = 0;
+                    this.voltage = 0;
+                } else {
+                    this.current = this.emf / (this.externalR + this.internalR);
+                    this.voltage = this.current * this.externalR;
+                }
+            }
+
+            setResistance(value) {
+                this.externalR = value;
+                this.calculate();
+            }
+
+            toggleSwitch() {
+                this.isClosed = !this.isClosed;
+                this.calculate();
+            }
+        }
+
+        class Renderer {
+            constructor(canvas, circuit) {
+                this.canvas = canvas;
+                this.ctx = canvas.getContext('2d');
+                this.circuit = circuit;
+                this.frame = 0;
+            }
+
+            draw() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+                this.drawWiringAlways();  // ПРОВОДА ВСЕГДА ВИДНЫ!
+                this.drawSource();
+                this.drawSwitch();
+                this.drawRheostat();
+                this.drawAmmeter();
+                this.drawVoltmeter();
+
+                this.frame += 0.05;
+            }
+
+            // ИСПРАВЛЕНО: Провод до ключа всегда виден!
+            drawWiringAlways() {
+                this.ctx.strokeStyle = '#e74c3c';
+                this.ctx.lineWidth = 4;
+
+                // ВЕРХНЯЯ ЛИНИЯ ДО КЛЮЧА - ВСЕГДА ВИДНА!
+                this.ctx.beginPath();
+                this.ctx.moveTo(180, 100);
+                this.ctx.lineTo(470, 100);   // До левого контакта ключа
+                this.ctx.stroke();
+
+                // ПРОВОД ПОСЛЕ КЛЮЧА - ВСЕГДА ВИДЕН!
+                this.ctx.beginPath();
+                this.ctx.moveTo(530, 100);   // От правого контакта
+                this.ctx.lineTo(700, 100);   // До правого края (ВСЕГДА!)
+                this.ctx.stroke();
+
+                // Правая вертикаль
+                this.ctx.beginPath();
+                this.ctx.moveTo(700, 100);
+                this.ctx.lineTo(700, 250);
+                this.ctx.stroke();
+
+                this.ctx.beginPath();
+                this.ctx.moveTo(700, 250);
+                this.ctx.lineTo(680, 250);
+                this.ctx.stroke();
+
+                // От амперметра вниз
+                this.ctx.beginPath();
+                this.ctx.moveTo(620, 310);
+                this.ctx.lineTo(620, 580);
+                this.ctx.stroke();
+
+                // Нижняя линия
+                this.ctx.beginPath();
+                this.ctx.moveTo(620, 580);
+                this.ctx.lineTo(180, 580);
+                this.ctx.stroke();
+
+                // К источнику
+                this.ctx.beginPath();
+                this.ctx.moveTo(180, 580);
+                this.ctx.lineTo(180, 180);
+                this.ctx.stroke();
+
+                // К реостату
+                this.ctx.beginPath();
+                this.ctx.moveTo(250, 100);
+                this.ctx.lineTo(250, 250);
+                this.ctx.stroke();
+
+                this.ctx.beginPath();
+                this.ctx.moveTo(550, 100);
+                this.ctx.lineTo(550, 250);
+                this.ctx.stroke();
+
+                // К вольтметру
+                this.ctx.beginPath();
+                this.ctx.moveTo(280, 320);
+                this.ctx.lineTo(280, 480);
+                this.ctx.lineTo(370, 480);
+                this.ctx.stroke();
+
+                this.ctx.beginPath();
+                this.ctx.moveTo(520, 320);
+                this.ctx.lineTo(520, 480);
+                this.ctx.lineTo(470, 480);
+                this.ctx.stroke();
+            }
+
+            drawSource() {
+                this.ctx.fillStyle = '#ecf0f1';
+                this.ctx.fillRect(150, 100, 30, 80);
+                this.ctx.strokeStyle = '#2c3e50';
+                this.ctx.lineWidth = 3;
+                this.ctx.strokeRect(150, 100, 30, 80);
+
+                this.ctx.lineWidth = 6;
+                this.ctx.beginPath();
+                this.ctx.moveTo(155, 120);
+                this.ctx.lineTo(175, 120);
+                this.ctx.stroke();
+
+                this.ctx.lineWidth = 4;
+                this.ctx.beginPath();
+                this.ctx.moveTo(160, 160);
+                this.ctx.lineTo(170, 160);
+                this.ctx.stroke();
+
+                this.ctx.fillStyle = '#2c3e50';
+                this.ctx.font = 'bold 18px Arial';
+                this.ctx.fillText('V1', 120, 95);
+                this.ctx.fillText('12V', 115, 140);
+            }
+
+            drawSwitch() {
+                const x = 500;
+                const y = 100;
+
+                // Контакты
+                this.ctx.fillStyle = '#34495e';
+                this.ctx.beginPath();
+                this.ctx.arc(470, 100, 6, 0, Math.PI * 2);
+                this.ctx.fill();
+                this.ctx.beginPath();
+                this.ctx.arc(530, 100, 6, 0, Math.PI * 2);
+                this.ctx.fill();
+
+                // Линия ключа
+                this.ctx.strokeStyle = this.circuit.isClosed ? '#27ae60' : '#e74c3c';
+                this.ctx.lineWidth = 5;
+                this.ctx.beginPath();
+                this.ctx.moveTo(470, 100);
+                if (this.circuit.isClosed) {
+                    this.ctx.lineTo(530, 100);  // Прямая
+                } else {
+                    this.ctx.lineTo(525, 60);   // Косая вверх
+                }
+                this.ctx.stroke();
+
+                // Надписи
+                this.ctx.fillStyle = '#3498db';
+                this.ctx.font = 'bold 18px Arial';
+                this.ctx.fillText('S1', x - 10, y - 30);
+
+                this.ctx.fillStyle = '#2c3e50';
+                this.ctx.font = '14px Arial';
+                this.ctx.fillText('Kn = A', x + 40, y + 5);
+            }
+
+            drawRheostat() {
+                const x = 250;
+                const y = 250;
+                const w = 300;
+                const h = 70;
+
+                this.ctx.fillStyle = '#ecf0f1';
+                this.ctx.fillRect(x, y, w, h);
+                this.ctx.strokeStyle = '#34495e';
+                this.ctx.lineWidth = 3;
+                this.ctx.strokeRect(x, y, w, h);
+
+                const rPercent = (this.circuit.externalR - 0.1) / 19.9;
+                const hue = 120 - (rPercent * 120);
+                this.ctx.strokeStyle = `hsl(${hue}, 85%, 50%)`;
+                this.ctx.lineWidth = 4;
+
+                this.ctx.beginPath();
+                for (let i = 0; i <= 15; i++) {
+                    const px = x + 20 + (w - 40) * i / 15;
+                    const py = y + h/2 + (i % 2 === 0 ? -18 : 18);
+                    if (i === 0) this.ctx.moveTo(px, py);
+                    else this.ctx.lineTo(px, py);
+                }
+                this.ctx.stroke();
+
+                const sliderX = x + 20 + rPercent * (w - 40);
+
+                this.ctx.fillStyle = '#3498db';
+                this.ctx.beginPath();
+                this.ctx.moveTo(sliderX, y - 5);
+                this.ctx.lineTo(sliderX - 12, y - 30);
+                this.ctx.lineTo(sliderX + 12, y - 30);
+                this.ctx.closePath();
+                this.ctx.fill();
+
+                const pulseR = 10 + Math.sin(this.frame * 3) * 3;
+                this.ctx.beginPath();
+                this.ctx.arc(sliderX, y - 18, pulseR, 0, Math.PI * 2);
+                this.ctx.strokeStyle = `hsla(${hue}, 85%, 50%, ${0.5 - Math.sin(this.frame * 3) * 0.2})`;
+                this.ctx.lineWidth = 3;
+                this.ctx.stroke();
+
+                this.ctx.fillStyle = '#2c3e50';
+                this.ctx.font = 'bold 20px Arial';
+                this.ctx.fillText('R1', x + w/2 - 15, y - 40);
+
+                this.ctx.fillStyle = `hsl(${hue}, 85%, 35%)`;
+                this.ctx.font = 'bold 18px Arial';
+                this.ctx.fillText(`${this.circuit.externalR.toFixed(1)}Ω`, x + w/2 - 25, y + h + 25);
+            }
+
+            drawAmmeter() {
+                this.drawMeter(650, 280, 'A', this.circuit.current.toFixed(3) + ' A');
+            }
+
+            drawVoltmeter() {
+                this.drawMeter(420, 510, 'V', this.circuit.voltage.toFixed(2) + ' V');
+            }
+
+            drawMeter(x, y, symbol, reading) {
+                this.ctx.fillStyle = '#ecf0f1';
+                this.ctx.fillRect(x - 60, y - 60, 120, 120);
+                this.ctx.strokeStyle = '#34495e';
+                this.ctx.lineWidth = 3;
+                this.ctx.strokeRect(x - 60, y - 60, 120, 120);
+
+                this.ctx.fillStyle = '#000';
+                this.ctx.fillRect(x - 50, y - 45, 100, 35);
+
+                this.ctx.fillStyle = '#0f0';
+                this.ctx.font = 'bold 16px "Courier New"';
+                this.ctx.fillText(reading, x - 42, y - 20);
+
+                this.ctx.fillStyle = '#fff';
+                this.ctx.beginPath();
+                this.ctx.arc(x, y + 20, 22, 0, Math.PI * 2);
+                this.ctx.fill();
+
+                this.ctx.strokeStyle = '#34495e';
+                this.ctx.lineWidth = 2;
+                this.ctx.stroke();
+
+                this.ctx.fillStyle = '#2c3e50';
+                this.ctx.font = 'bold 22px Arial';
+                this.ctx.fillText(symbol, x - 9, y + 28);
+            }
+        }
+
+        const canvas = document.getElementById('circuitCanvas');
+        const circuit = new Circuit();
+        const renderer = new Renderer(canvas, circuit);
+
+        const switchBtn = document.getElementById('switchButton');
+        const resistanceSlider = document.getElementById('resistanceSlider');
+        const resistanceDisplay = document.getElementById('resistanceDisplay');
+        const ammeterValue = document.getElementById('ammeterValue');
+        const voltmeterValue = document.getElementById('voltmeterValue');
+
+        switchBtn.addEventListener('click', () => {
+            circuit.toggleSwitch();
+
+            if (circuit.isClosed) {
+                switchBtn.textContent = '🔓 Разомкнуть ключ S1';
+                switchBtn.classList.remove('off');
+                switchBtn.classList.add('on');
+            } else {
+                switchBtn.textContent = '🔌 Замкнуть ключ S1';
+                switchBtn.classList.remove('on');
+                switchBtn.classList.add('off');
+            }
+
+            updateDisplays();
+        });
+
+        resistanceSlider.addEventListener('input', (e) => {
+            circuit.setResistance(parseFloat(e.target.value));
+            updateDisplays();
+        });
+
+        function updateDisplays() {
+            resistanceDisplay.textContent = circuit.externalR.toFixed(1) + ' Ω';
+            ammeterValue.textContent = circuit.current.toFixed(3) + ' A';
+            voltmeterValue.textContent = circuit.voltage.toFixed(2) + ' V';
+        }
+
+        function animate() {
+            renderer.draw();
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+        updateDisplays();
+    </script>
+</body>
+</html>
